@@ -304,6 +304,46 @@ print("Steps:")
 result = knapsack(w, val, wt)
 print("Maximum Value:", result)
 
+
+=================================================================================================
+def knapsackRec(w, val, wt, n):
+    if n == 0 or w == 0:
+        return 0, []
+
+    pick, items = 0, []
+
+    if wt[n-1] <= w:
+        value, selected = knapsackRec(w-wt[n-1], val, wt, n-1)
+        pick = val[n-1] + value
+        items = selected + [n]
+
+    notPick, skipped = knapsackRec(w, val, wt, n-1)
+
+    if pick > notPick:
+        return pick, items
+    return notPick, skipped
+
+
+def knapsack(w, val, wt):
+    return knapsackRec(w, val, wt, len(val))
+
+
+val = [1, 7, 11]
+wt = [1, 2, 3]
+w = 5
+
+result, selected = knapsack(w, val, wt)
+
+print("Steps:")
+for i in range(len(val)):
+    if i+1 in selected:
+        print("Item", i+1, "(Val:", val[i], ", Wt:", wt[i], "): Picked")
+    else:
+        print("Item", i+1, "(Val:", val[i], ", Wt:", wt[i], "): Skipped")
+
+print("Maximum Value:", result)
+=================================================================================================
+
 <!----------------------------- 0-1 knapsack DP ------------------------------------------------------>
 
 def zero_one_knapsack_dp(weights,values,capacity,n):
@@ -2015,3 +2055,410 @@ inorder(root)
 
 print("\n\nPostorder:")
 postorder(root)
+
+<!------------------------------------------------------------------------------------------------------->
+prims & Kruskal’s
+
+ 1. Write a program to construct MST using Prim’s Algorithm for a weighted undirected graph represented using adjacency list. Display total MST cost.
+
+ import heapq
+
+
+def prim(graph, start=0):
+    n = len(graph)
+    visited = [False] * n
+    min_heap = [(0, start, -1)]
+    mst = []
+    total = 0
+    step = 1
+
+    while min_heap:
+        w, u, parent = heapq.heappop(min_heap)
+
+        if visited[u]:
+            continue
+
+        visited[u] = True
+        total += w
+
+        if parent != -1:
+            mst.append((parent, u, w))
+
+            print("\nStep", step)
+            print("Selected Edge:", parent, "-", u)
+            print("Edge Weight:", w)
+            print("Total Cost:", total)
+            step += 1
+
+        for v, weight in graph[u]:
+            if not visited[v]:
+                heapq.heappush(min_heap, (weight, v, u))
+
+    return mst, total
+
+
+graph = {
+    0: [(1, 4), (2, 3)],
+    1: [(0, 4), (2, 1), (3, 2)],
+    2: [(0, 3), (1, 1), (3, 4)],
+    3: [(1, 2), (2, 4), (4, 2)],
+    4: [(3, 2)],
+}
+
+mst, cost = prim(graph)
+
+print("\nPrim MST =", mst)
+print("Total Cost =", cost)
+
+ 
+
+ 2. Implement Kruskal’s Algorithm using Disjoint-Set (Union–Find). Print all selected edges in the MST and the final cost.
+
+ def kruskal(n, edges):
+    parent = list(range(n))
+
+    def find(x):
+        if parent[x] != x:
+            parent[x] = find(parent[x])
+        return parent[x]
+
+    def union(a, b):
+        parent[find(b)] = find(a)
+
+    edges.sort()
+    mst = []
+    total = 0
+
+    for w, u, v in edges:
+        if find(u) != find(v):
+            union(u, v)
+            mst.append((u, v, w))
+            total += w
+
+            print("Selected Edge:", u, "-", v, "Weight:", w)
+
+    return mst, total
+
+
+edges = [(4, 0, 1), (3, 0, 2), (1, 1, 2), (2, 1, 3), (4, 2, 3), (2, 3, 4)]
+
+mst, cost = kruskal(5, edges)
+
+print("\nKruskal MST =", mst)
+print("Total Cost =", cost)
+
+
+4. Modify Prim’s Algorithm to allow the user to choose any starting vertex. Show how MST structure changes based on the choice.
+
+import heapq
+
+
+def prim(graph, start=0):
+    n = len(graph)
+    visited = [False] * n
+    min_heap = [(0, start, -1)]
+    mst = []
+    total = 0
+    step = 1
+
+    while min_heap:
+        w, u, parent = heapq.heappop(min_heap)
+
+        if visited[u]:
+            continue
+
+        visited[u] = True
+        total += w
+
+        if parent != -1:
+            mst.append((parent, u, w))
+
+            print("\nStep", step)
+            print("Selected Edge:", parent, "-", u)
+            print("Edge Weight:", w)
+            print("Total Cost:", total)
+            step += 1
+
+        for v, weight in graph[u]:
+            if not visited[v]:
+                heapq.heappush(min_heap, (weight, v, u))
+
+    return mst, total
+
+
+graph = {
+    0: [(1, 4), (2, 3)],
+    1: [(0, 4), (2, 1), (3, 2)],
+    2: [(0, 3), (1, 1), (3, 4)],
+    3: [(1, 2), (2, 4), (4, 2)],
+    4: [(3, 2)],
+}
+
+start = int(input("Enter starting vertex (0-4): "))
+
+mst, cost = prim(graph, start)
+
+print("\nPrim MST =", mst)
+print("Total Cost =", cost)
+
+
+5. Read graph input from the user (nodes, edges, weights) and generate MST using Kruskal’s Algorithm. Also count number of cycles avoided using Union-Find.
+
+def kruskal(n, edges):
+    parent = list(range(n))
+
+    def find(x):
+        if parent[x] != x:
+            parent[x] = find(parent[x])
+        return parent[x]
+
+    def union(a, b):
+        parent[find(b)] = find(a)
+
+    edges.sort()
+    mst = []
+    total = 0
+    cycles = 0
+
+    for w, u, v in edges:
+        if find(u) != find(v):
+            union(u, v)
+            mst.append((u, v, w))
+            total += w
+
+            print("Selected Edge:", u, "-", v, "Weight:", w)
+        else:
+            cycles += 1
+
+    return mst, total, cycles
+
+
+n = int(input("Enter number of vertices: "))
+e = int(input("Enter number of edges: "))
+
+edges = []
+
+for i in range(e):
+    u = int(input("Enter first vertex: "))
+    v = int(input("Enter second vertex: "))
+    w = int(input("Enter weight: "))
+
+    edges.append((w, u, v))
+
+mst, cost, cycles = kruskal(n, edges)
+
+print("\nKruskal MST =", mst)
+print("Total Cost =", cost)
+print("Cycles Avoided =", cycles)
+
+
+<!----------------------------------------------------------------------------------------------------------->
+N-Queen
+
+1. Write a backtracking program to solve the N-Queens problem for N = 8. Print one valid solution in matrix format (0 = empty, 1 = queen).
+
+def solve(row):
+    if row == n:
+        print("Solution:")
+        for i in range(n):
+            for j in range(1, n + 1):
+                if board[i] == j:
+                    print(1, end=" ")
+                else:
+                    print(0, end=" ")
+            print()
+        return True
+
+    for col in range(1, n + 1):
+        if col not in cols and row - col not in d1 and row + col not in d2:
+            board[row] = col
+            cols.add(col)
+            d1.add(row - col)
+            d2.add(row + col)
+
+            if solve(row + 1):
+                return True
+
+            cols.remove(col)
+            d1.remove(row - col)
+            d2.remove(row + col)
+
+    return False
+
+
+n = 8
+board = [0] * n
+cols, d1, d2 = set(), set(), set()
+
+solve(0)
+
+2. Modify the N-Queens program to print all possible solutions for a given N. Count and display the total number of solutions.
+
+def solve(row):
+    global count
+
+    if row == n:
+        count += 1
+        print("\nSolution", count)
+
+        for i in range(n):
+            for j in range(1, n + 1):
+                if board[i] == j:
+                    print("Q", end=" ")
+                else:
+                    print(".", end=" ")
+            print()
+        return
+
+    for col in range(1, n + 1):
+        if col not in cols and row-col not in d1 and row+col not in d2:
+            board[row] = col
+            cols.add(col)
+            d1.add(row-col)
+            d2.add(row+col)
+
+            solve(row+1)
+
+            cols.remove(col)
+            d1.remove(row-col)
+            d2.remove(row+col)
+
+
+n = 4
+board = [0] * n
+cols, d1, d2 = set(), set(), set()
+count = 0
+
+solve(0)
+print("\nTotal Solutions:", count)
+
+3.Visualize the N-Queens solution using characters such as “Q” for queen and “.” for empty cell. Show the board after placing each queen using recursive calls (trace output).
+
+def display():
+    for i in range(n):
+        for j in range(1, n + 1):
+            if board[i] == j:
+                print("Q", end=" ")
+            else:
+                print(".", end=" ")
+        print()
+    print()
+
+
+def solve(row):
+    if row == n:
+        return
+
+    for col in range(1, n + 1):
+        if col not in cols and row-col not in d1 and row+col not in d2:
+            board[row] = col
+            cols.add(col)
+            d1.add(row-col)
+            d2.add(row+col)
+
+            print("Queen placed at Row", row+1, "Column", col)
+            display()
+
+            solve(row+1)
+
+            cols.remove(col)
+            d1.remove(row-col)
+            d2.remove(row+col)
+            board[row] = 0
+
+
+n = 4
+board = [0] * n
+cols, d1, d2 = set(), set(), set()
+
+solve(0)
+
+4. Accept N from the user and check whether a solution exists. If yes, print one solution; if no, display “No valid configuration possible.”
+
+def solve(row):
+    if row == n:
+        print("\nSolution:")
+        for i in range(n):
+            for j in range(1, n + 1):
+                if board[i] == j:
+                    print("Q", end=" ")
+                else:
+                    print(".", end=" ")
+            print()
+        return True
+
+    for col in range(1, n + 1):
+        if col not in cols and row - col not in d1 and row + col not in d2:
+            board[row] = col
+            cols.add(col)
+            d1.add(row - col)
+            d2.add(row + col)
+
+            if solve(row + 1):
+                return True
+
+            cols.remove(col)
+            d1.remove(row - col)
+            d2.remove(row + col)
+            board[row] = 0
+
+    return False
+
+
+n = int(input("Enter N: "))
+board = [0] * n
+cols, d1, d2 = set(), set(), set()
+
+if not solve(0):
+    print("No valid configuration possible.")
+
+
+5. Write a program to solve the N-Queens problem and additionally measure:
+● Number of recursive calls
+● Number of backtracks Display the statistics after finding the solution.
+
+def solve(row):
+    global calls, backtracks
+    calls += 1
+
+    if row == n:
+        print("\nSolution:")
+        for i in range(n):
+            for j in range(1, n + 1):
+                if board[i] == j:
+                    print("Q", end=" ")
+                else:
+                    print(".", end=" ")
+            print()
+        return True
+
+    for col in range(1, n + 1):
+        if col not in cols and row - col not in d1 and row + col not in d2:
+            board[row] = col
+            cols.add(col)
+            d1.add(row - col)
+            d2.add(row + col)
+
+            if solve(row + 1):
+                return True
+
+            cols.remove(col)
+            d1.remove(row - col)
+            d2.remove(row + col)
+            board[row] = 0
+            backtracks += 1
+
+    return False
+
+
+n = 4
+board = [0] * n
+cols, d1, d2 = set(), set(), set()
+
+calls = 0
+backtracks = 0
+
+solve(0)
+
+print("\nRecursive Calls:", calls)
+print("Backtracks:", backtracks)
