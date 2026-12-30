@@ -1,6 +1,1260 @@
 
 
 
+<!------------------------------- Assignment 2 full codes ----------------------------------------->
+
+add.php
+
+<?php
+
+$conn = mysqli_connect("localhost", "root", "");
+if (!$conn) {
+    die("Connection failed");
+}
+
+mysqli_query($conn, "CREATE DATABASE IF NOT EXISTS database_1");
+
+$conn = mysqli_connect("localhost", "root", "", "database_1");
+
+mysqli_query($conn, "CREATE TABLE IF NOT EXISTS employees (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    salary INT
+)");
+
+if (isset($_POST["add"])) {
+    $name = $_POST["name"];
+    $email = $_POST["email"];
+    $salary = $_POST["salary"];
+    $sql = "INSERT INTO employees (name, email, salary)
+            VALUES ('$name', '$email', '$salary')";
+    if (mysqli_query($conn, $sql)) {
+        echo "Employee Added Successfully";
+    } else {
+        echo "Insert Failed";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Add Employee</title>
+</head>
+
+<body>
+    <h2>Add Employee</h2>
+    <form method="POST">
+        Name:
+        <input type="text" name="name" required>
+        <br><br>
+        Email:
+        <input type="email" name="email" required>
+        <br><br>
+        Salary:
+        <input type="number" name="salary" required>
+        <br><br>
+        <button type="submit" name="add">Add Employee</button>
+    </form>
+</body>
+
+</html>
+
+<?php
+mysqli_close($conn);
+?>
+
+<!-------------------------------  ----------------------------------------->
+@@@ ass2.php
+
+<?php
+$conn = mysqli_connect("localhost", "root", "", "database_1");
+
+if (!$conn) {
+    die("Connection failed");
+}
+
+$search = $_GET["search"] ?? "";
+$order = $_GET["sort"] ?? "ASC";
+$page = isset($_GET["page"]) ? (int)$_GET["page"] : 1;
+$limit = isset($_GET["limit"]) ? (int)$_GET["limit"] : 5;
+
+$offset = ($page - 1) * $limit;
+
+$stats = mysqli_query($conn, "SELECT COUNT(*) AS total, SUM(id) AS total_id, AVG(salary) AS total_salary FROM employees WHERE name LIKE '%$search%'");
+
+$row = mysqli_fetch_assoc($stats);
+$total = $row["total"];
+$pages = ceil($total / $limit);
+?>
+
+<form method="GET">
+    Search:
+    <input type="text" name="search" value="<?php echo htmlspecialchars($search); ?>">
+
+    <button type="submit" name="sort" value="ASC">Ascending</button>
+    <button type="submit" name="sort" value="DESC">Descending</button>
+
+    <br><br>
+
+    Show Records:
+    <select name="limit" onchange="this.form.submit()">
+        <option value="5" <?php if ($limit == 5) echo "selected"; ?>>5</option>
+        <option value="10" <?php if ($limit == 10) echo "selected"; ?>>10</option>
+        <option value="25" <?php if ($limit == 25) echo "selected"; ?>>25</option>
+        <option value="50" <?php if ($limit == 50) echo "selected"; ?>>50</option>
+        <option value="100" <?php if ($limit == 100) echo "selected"; ?>>100</option>
+    </select>
+</form>
+
+<br>
+
+<?php
+// echo "Total Records: " . $row["total"] . "<br>";
+// echo "Sum of IDs: " . ($row["total_id"] ?? 0) . "<br>";
+// echo "Average Salary: " . ($row["total_salary"] ?? 0) . "<br><br>";
+
+$sql = "SELECT * FROM employees WHERE name LIKE '%$search%' ORDER BY name $order LIMIT $limit OFFSET $offset";
+
+$result = mysqli_query($conn, $sql);
+$id = 0;
+$salary = 0;
+if (mysqli_num_rows($result) > 0) {
+    while ($employee = mysqli_fetch_assoc($result)) {
+        echo $employee["id"] . " - ";
+        echo $employee["name"] . " - ";
+        echo $employee["email"] . " - ";
+        echo $employee["salary"] . "<br>";
+        
+        $id = $id + $employee["id"];
+        $salary = $salary + $employee["salary"];
+    }
+    echo "<br>";
+    echo "Total ID : " . $id;
+    echo "<br>";
+    echo "Total salary : " . $salary;
+} else {
+    echo "No records found";
+}
+
+echo "<br>";
+
+if ($page > 1) {
+    echo "<a href='?page=" . ($page - 1) . "&search=$search&sort=$order&limit=$limit'>Previous</a> ";
+}
+
+for ($i = 1; $i <= $pages; $i++) {
+    echo "<a href='?page=$i&search=$search&sort=$order&limit=$limit'>$i</a> ";
+}
+
+if ($page < $pages) {
+    echo "<a href='?page=" . ($page + 1) . "&search=$search&sort=$order&limit=$limit'>Next</a>";
+}
+
+mysqli_close($conn);
+?>
+
+<!-------------------------------  ----------------------------------------->
+@@ pagination 1.php'
+
+<?php
+$page = isset($_GET["page"]) ? (int)$_GET["page"] : 1;
+$limit = 5;
+$offset = ($page - 1) * $limit;
+
+$conn = mysqli_connect("localhost", "root", "", "database_1");
+
+if (!$conn) {
+    die("Connection failed");
+}
+
+$count_result = mysqli_query($conn, "SELECT COUNT(*) AS total FROM employees");
+$count_row = mysqli_fetch_assoc($count_result);
+$total = $count_row["total"];
+
+$pages = ceil($total / $limit);
+
+$result = mysqli_query($conn, "SELECT * FROM employees ORDER BY id LIMIT $limit OFFSET $offset");
+
+while ($row = mysqli_fetch_assoc($result)) {
+    echo $row["id"] . " - " . $row["name"] . " - ";
+    echo $row["email"] . " - " . $row["salary"] . "<br>";
+}
+
+echo "<br>";
+
+if ($page > 1) {
+    echo "<a href='?page=" . ($page - 1) . "'>Previous</a> ";
+}
+
+for ($i = 1; $i <= $pages; $i++) {
+    echo "<a href='?page=$i'>$i</a> ";
+}
+
+if ($page < $pages) {
+    echo "<a href='?page=" . ($page + 1) . "'>Next</a>";
+}
+
+mysqli_close($conn);
+?>
+
+<!-------------------------------  ----------------------------------------->
+@@ Pagination 3.php
+
+<?php
+$conn = mysqli_connect("localhost", "root", "", "database_1");
+
+if (!$conn) {
+    die("Connection failed: " . mysqli_connect_error());
+}
+
+$limit = isset($_GET["limit"]) ? (int)$_GET["limit"] : 5;
+
+// if (!in_array($limit, array(5, 10, 25, 50))) {
+//     $limit = 5;
+// }
+
+$sql = "SELECT * FROM employees ORDER BY id LIMIT $limit";
+$result = mysqli_query($conn, $sql);
+?>
+
+<form method="GET">
+    Show Records:
+    <select name="limit" onchange="this.form.submit()">
+        <option value="5" <?php if ($limit == 5) echo "selected"; ?>>5</option>
+        <option value="10" <?php if ($limit == 10) echo "selected"; ?>>10</option>
+        <option value="25" <?php if ($limit == 25) echo "selected"; ?>>25</option>
+        <option value="50" <?php if ($limit == 50) echo "selected"; ?>>50</option>
+    </select>
+</form>
+
+<br>
+
+<?php
+if (mysqli_num_rows($result) > 0) {
+    while ($row = mysqli_fetch_assoc($result)) {
+        echo $row["id"] . " - ";
+        echo $row["name"] . " - ";
+        echo $row["email"] . " - ";
+        echo $row["salary"] . "<br>";
+    }
+} else {
+    echo "No records found";
+}
+
+mysqli_close($conn);
+?>
+
+
+@@@ mergeAscSEc
+
+<?php
+$conn = mysqli_connect("localhost", "root", "", "database_1");
+
+if (!$conn) {
+    die("Connection failed");
+}
+
+$search = $_POST["search"] ?? "";
+$order = $_POST["sort"] ?? "ASC";
+
+$stats = mysqli_query($conn, "SELECT COUNT(*) AS total, SUM(id) AS total_id, AVG(salary) AS total_salary FROM employees WHERE name LIKE '%$search%'");
+
+$row = mysqli_fetch_assoc($stats);
+?>
+
+<form method="POST">
+    Search:
+    <input type="text" name="search" value="<?php echo htmlspecialchars($search); ?>">
+
+    <button type="submit" name="sort" value="ASC">Ascending</button>
+    <button type="submit" name="sort" value="DESC">Descending</button>
+</form>
+
+<br>
+
+<?php
+echo "Total Records: " . $row["total"] . "<br>";
+echo "Sum of IDs: " . ($row["total_id"] ?? 0) . "<br>";
+echo "Average Salary: " . ($row["total_salary"] ?? 0) . "<br><br>";
+
+$sql = "SELECT * FROM employees WHERE name LIKE '%$search%' ORDER BY name $order";
+
+$result = mysqli_query($conn, $sql);
+
+if (mysqli_num_rows($result) > 0) {
+    while ($employee = mysqli_fetch_assoc($result)) {
+        echo $employee["id"] . " - ";
+        echo $employee["name"] . " - ";
+        echo $employee["email"] . " - ";
+        echo $employee["salary"] . "<br>";
+    }
+} else {
+    echo "No records found";
+}
+
+mysqli_close($conn);
+?>
+
+
+@@@@ mergePagination
+
+
+<?php
+$page = isset($_GET["page"]) ? (int)$_GET["page"] : 1;
+$limit = isset($_GET["limit"]) ? (int)$_GET["limit"] : 5;
+$offset = ($page - 1) * $limit;
+
+$conn = mysqli_connect("localhost", "root", "", "database_1");
+
+if (!$conn) {
+    die("Connection failed");
+}
+
+$count_result = mysqli_query($conn, "SELECT COUNT(*) AS total FROM employees");
+$count_row = mysqli_fetch_assoc($count_result);
+$total = $count_row["total"];
+
+$pages = ceil($total / $limit);
+
+$result = mysqli_query($conn, "SELECT * FROM employees ORDER BY id LIMIT $limit OFFSET $offset");
+?>
+
+<form method="GET">
+    Show Records:
+    <select name="limit" onchange="this.form.submit()">
+        <option value="5" <?php if ($limit == 5) echo "selected"; ?>>5</option>
+        <option value="10" <?php if ($limit == 10) echo "selected"; ?>>10</option>
+        <option value="25" <?php if ($limit == 25) echo "selected"; ?>>25</option>
+        <option value="50" <?php if ($limit == 50) echo "selected"; ?>>50</option>
+        <option value="100" <?php if ($limit == 100) echo "selected"; ?>>100</option>
+    </select>
+</form>
+
+<br>
+
+<?php
+while ($row = mysqli_fetch_assoc($result)) {
+    echo $row["id"] . " - ";
+    echo $row["name"] . " - ";
+    echo $row["email"] . " - ";
+    echo $row["salary"] . "<br>";
+}
+
+echo "<br>";
+
+if ($page > 1) {
+    echo "<a href='?page=" . ($page - 1) . "'>Previous</a> ";
+}
+
+for ($i = 1; $i <= $pages; $i++) {
+    echo "<a href='?page=$i'>$i</a> ";
+}
+
+if ($page < $pages) {
+    echo "<a href='?page=" . ($page + 1) . "'>Next</a>";
+}
+
+mysqli_close($conn);
+?>
+
+<!-------------------------------Authentication   ----------------------------------------->
+<!----------------------------------------------------------------------------------------->
+
+@ connect.php
+
+<?php
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
+    $conn = mysqli_connect("localhost", "root", "");
+    if (!$conn) {
+        die("Connection failed");
+    }
+
+    mysqli_query($conn, "CREATE DATABASE IF NOT EXISTS database_2");
+
+    $conn = mysqli_connect("localhost", "root", "", "database_2");
+
+    mysqli_query($conn, "CREATE TABLE IF NOT EXISTS users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(100) NOT NULL UNIQUE,
+        email VARCHAR(150) NOT NULL UNIQUE,
+        school VARCHAR(100) NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        photo VARCHAR(255) DEFAULT ''
+    )");
+} catch (Exception $e) {
+    die("Database error: " . $e->getMessage());
+}
+?>
+
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ register.php
+
+
+<?php
+session_start();
+include "connect.php";
+$message = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $username = $_POST["username"];
+    $email = $_POST["email"];
+    $school = $_POST["school"];
+    $password = $_POST["password"];
+    $confirm = $_POST["confirm"];
+
+    $check = mysqli_query($conn, "SELECT * FROM users WHERE username = '$username' OR email = '$email'");
+
+    if (mysqli_num_rows($check) > 0) {
+        $message = "Username or email already registered. Please login.";
+    } elseif ($password != $confirm) {
+        $message = "Password and confirm password do not match.";
+    } else {
+        try {
+            mysqli_begin_transaction($conn);
+
+            mysqli_query($conn, "INSERT INTO users (username, email, school, password)
+                VALUES ('$username', '$email', '$school', '$password')");
+
+            mysqli_commit($conn);
+            $message = "Registration successful. You can login now.";
+        } catch (Exception $e) {
+            mysqli_rollback($conn);
+            $message = "Registration failed. Nothing was saved.";
+        }
+    }
+}
+?>
+
+<h2>Register</h2>
+<p><?php echo $message; ?></p>
+
+<form method="post">
+    Username:
+    <input type="text" name="username" placeholder="Username"><br>
+    Email:
+    <input type="email" name="email" placeholder="Email"><br>
+    School Name:
+    <input type="text" name="school" placeholder="Your school name"><br>
+    Password:
+    <input type="password" name="password" placeholder="Password"><br>
+    Confirm Password:
+    <input type="password" name="confirm" placeholder="Confirm password"><br><br>
+    <button type="submit">Register</button>
+</form>
+
+<a href="login.php">Go to Login</a>
+<?php mysqli_close($conn); ?>
+
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ login.php
+
+<?php
+session_start();
+
+if (isset($_SESSION["username"])) {
+    header("Location: loginHome.php");
+    exit;
+}
+
+include "connect.php";
+$message = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $username = $_POST["username"];
+    $password = $_POST["password"];
+
+    $result = mysqli_query($conn, "SELECT username, password FROM users WHERE username = '$username' OR email = '$username'");
+
+    if (mysqli_num_rows($result) == 0) {
+        $message = "You are not registered. Please do registration first.";
+    } else {
+        $row = mysqli_fetch_assoc($result);
+
+        if ($row["password"] === $password) {
+            $_SESSION["username"] = $row["username"];
+            
+            header("Location: loginHome.php");
+            exit;
+        } else {
+            $message = "Wrong password.";
+        }
+    }
+}
+?>
+
+<h2>Login</h2>
+<p><?php echo $message; ?></p>
+
+<form method="post">
+    Username:
+    <input type="text" name="username" placeholder="Username"><br>
+    Password:
+    <input type="password" name="password" placeholder="Password"><br><br>
+    <button type="submit">Login</button>
+</form>
+
+<a href="register.php">Register</a> |
+<a href="forgot.php">Forgot password?</a>
+<?php mysqli_close($conn); ?>
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ Forgot.php
+
+<?php
+session_start();
+include "connect.php";
+$message = "";
+
+if (isset($_POST["check"])) {
+    $username = $_POST["username"];
+    $school = $_POST["school"];
+
+    $result = mysqli_query($conn, "SELECT * FROM users WHERE username = '$username' AND school = '$school'");
+
+    if (mysqli_num_rows($result) > 0) {
+        $_SESSION["reset_user"] = $username;
+    } else {
+        $message = "Username or school name is wrong.";
+    }
+}
+
+if (isset($_POST["reset"])) {
+    $new = $_POST["new_password"];
+    $confirm = $_POST["confirm_password"];
+
+    if ($new !== $confirm) {
+        $message = "New password and confirm password do not match.";
+    } else {
+        $username = $_SESSION["reset_user"];
+        mysqli_query($conn, "UPDATE users SET password = '$new' WHERE username = '$username'");
+        unset($_SESSION["reset_user"]);
+        $message = "Password changed. You can login now.";
+    }
+}
+?>
+
+<h2>Forgot Password</h2>
+<p><?php echo $message; ?></p>
+
+<?php if (isset($_SESSION["reset_user"])) { ?>
+
+<form method="post">
+    New Password:
+    <input type="password" name="new_password" placeholder="New password"><br>
+    Confirm Password:
+    <input type="password" name="confirm_password" placeholder="Confirm new password"><br><br>
+    <button type="submit" name="reset">Change Password</button>
+</form>
+
+<?php } else { ?>
+
+<form method="post">
+    Username:
+    <input type="text" name="username" placeholder="Username"><br>
+    School Name:
+    <input type="text" name="school" placeholder="Your school name"><br><br>
+    <button type="submit" name="check">Next</button>
+</form>
+
+<?php } ?>
+
+<a href="login.php">Back to Login</a>
+<?php mysqli_close($conn); ?>
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ loginHome.php
+
+
+<?php
+session_start();
+
+if (!isset($_SESSION["username"])) {
+    header("Location: Login.php");
+    exit;
+}
+?>
+
+<h2>Home</h2>
+
+<h3>
+    <i>
+        Welcome, <?php echo htmlspecialchars($_SESSION["username"]); ?> !
+    </i>
+</h3>
+
+<br><a href="profile.php">My Profile</a>
+| <a href="change_password.php">Change Password</a>
+| <a href="logout.php">Logout</a>
+
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ profile.php
+
+<?php
+session_start();
+include "connect.php";
+
+if (!isset($_SESSION["username"])) {
+    header("Location: login.php");
+    exit;
+}
+
+$username = $_SESSION["username"];
+$message = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $name = $_FILES["photo"]["name"];
+    $tmp = $_FILES["photo"]["tmp_name"];
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+
+    if ($ext !== "jpg" && $ext !== "jpeg" && $ext !== "png") {
+        echo "Only jpg, jpeg and png files are allowed.";
+    }
+
+    if (!is_dir("uploads")) {
+        mkdir("uploads");
+    }
+    
+    $file = $username . "." . $ext;
+    move_uploaded_file($tmp, "uploads/" . $file);
+    mysqli_query($conn, "UPDATE users SET photo = '$file' WHERE username = '$username'");
+    $message = "Profile photo uploaded.";
+}
+
+$result = mysqli_query($conn, "SELECT * FROM users WHERE username='$username'");
+$row = mysqli_fetch_assoc($result);
+$photo = "";
+if ($row) {
+    $photo = $row["photo"];
+}
+?>
+
+<h2>My Profile</h2>
+
+<p>Username: <?php echo $row["username"]; ?></p>
+<p>School: <?php echo $row["school"]; ?></p>
+
+<?php echo $message; ?>
+<br><br>
+
+<?php if ($photo != "") { ?>
+<img src="uploads/<?php echo $photo; ?>" width="150"><br>
+<a href="download.php">Download Photo</a>
+<?php } else { ?>
+<p>No photo uploaded yet.</p>
+<?php } ?>
+
+<br><br>
+
+<form method="post" enctype="multipart/form-data">
+    Upload Photo:
+    <input type="file" name="photo" accept="image/*" required>
+    <br><br>
+    <button type="submit">Upload</button>
+</form>
+
+<br>
+<a href="loginHome.php">Back to Home</a>
+
+<?php mysqli_close($conn); ?>
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ change_password.php
+
+
+<?php
+session_start();
+include "connect.php";
+
+$username = $_SESSION["username"];
+$message = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $old = $_POST["old_password"];
+    $new = $_POST["new_password"];
+    $confirm = $_POST["confirm_password"];
+
+    $result = mysqli_query($conn, "SELECT password FROM users WHERE username = '$username'");
+    $row = mysqli_fetch_assoc($result);
+
+    if ($row["password"] !== $old) {
+        $message = "Old password is wrong.";
+    } elseif ($new !== $confirm) {
+        $message = "New password and confirm new password do not match.";
+    } else {
+        mysqli_query($conn, "UPDATE users SET password = '$new' WHERE username = '$username'");
+        $message = "Password changed successfully.";
+    }
+}
+?>
+
+<h2>Change Password</h2>
+<p><?php echo $message; ?></p>
+
+<form method="post">
+    Old Password:
+    <input type="password" name="old_password" placeholder="Old password"><br>
+    New Password:
+    <input type="password" name="new_password" placeholder="New password"><br>
+    Confirm Password:
+    <input type="password" name="confirm_password" placeholder="Confirm new password"><br><br>
+    <button type="submit">Change Password</button>
+</form>
+
+<br><a href="loginHome.php">Back to Home</a>
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ logout.php
+
+
+<?php
+session_start();
+
+session_unset();
+session_destroy();
+
+header("Location: Login.php");
+exit;
+?>
+
+
+<!-------------------------------  ----------------------------------------->
+@@@ download.php
+
+
+<?php
+session_start();
+include "connect.php";
+
+if (!isset($_SESSION["username"])) {
+    header("Location: login.php");
+    exit;
+}
+$username = $_SESSION["username"];
+
+$result = mysqli_query($conn, "SELECT photo FROM users WHERE username='$username'");
+$row = mysqli_fetch_assoc($result);
+
+if (!$row || $row["photo"] == "") {
+    die("No photo to download.");
+}
+
+$file = "uploads/" . $row["photo"];
+
+header("Content-Type: application/octet-stream");
+header("Content-Disposition: attachment; filename=" . $row["photo"]);
+header("Content-Length: " . filesize($file));
+readfile($file);
+exit;
+
+
+mysqli_close($conn);
+?>
+
+<!------------------------------- Assignment 4 OOPS  ----------------------------------------->
+
+@@@ q1
+
+QUESTION 1 Product class and objects
+Create a Product class to store information about a product.
+1. Add a public name property and a public quantity property.
+2. Add a private price property.
+3. Use a constructor to set the product name, price, and quantity.
+4. Add a public getter for the price and a method that calculates price × quantity.
+5. Create two products and display each product's name, price, quantity, and total stock value.
+CONCEPTS classes, objects, properties, constructors, methods, and public/private access.
+
+<?php
+
+class Product{
+    public string $name;
+    public int $quantity;
+    private float $price;
+
+    public function __construct(string $name, float $price, int $quantity){
+        $this->name = $name;
+        $this->price = $price;
+        $this->quantity = $quantity;
+    }
+
+    public function getPrice(){
+        return $this->price;
+    }
+
+    public function calculateTotal(){
+        return $this->price * $this->quantity;
+    }
+}
+
+$product1 = new Product('Notebook', 50, 10);
+$product2 = new Product('Pen', 10, 20);
+
+echo 'Product Name: ' . $product1->name . '<br>';
+echo 'Price: ' . $product1->getPrice() . '<br>';
+echo 'Quantity: ' . $product1->quantity . '<br>';
+echo 'Total Stock Value: ' . $product1->calculateTotal() . '<br><br>';
+
+echo 'Product Name: ' . $product2->name . '<br>';
+echo 'Price: ' . $product2->getPrice() . '<br>';
+echo 'Quantity: ' . $product2->quantity . '<br>';
+echo 'Total Stock Value: ' . $product2->calculateTotal();
+?>
+
+
+<!-------------------------------  ----------------------------------------->
+
+QUESTION 2 Employee inheritance
+Create employee classes to demonstrate three kinds of inheritance.
+1. Create an Employee parent class with a protected name property and a method that returns a
+basic description.
+2. Create a Manager class that extends Employee. Override the description method and use
+parent:: to include the employee description.
+3. Create a RegionalManager class that extends Manager. Override the description method and
+use parent:: again.
+4. Create a Developer class that also extends Employee.
+5. Create and display objects for Manager, RegionalManager, and Developer.
+The class relationships should be:
+? Single inheritance: Employee → Manager
+? Multilevel inheritance: Employee → Manager → RegionalManager
+? Hierarchical inheritance: Employee → Manager and Employee → Developer
+CONCEPTS inheritance, protected access, method overriding, and parent::.
+
+
+<?php
+
+class Employee{
+    protected string $name;
+    public function __construct(string $name){
+        $this->name = $name;
+    }
+
+    public function getDescription(){
+        return $this->name . ' is an employee.';
+    }
+}
+
+class Manager extends Employee{
+    public function getDescription(){
+        return parent::getDescription() . ' He manages a team.';
+    }
+}
+
+class RegionalManager extends Manager{
+    public function getDescription(){
+        return parent::getDescription() . ' He manages a region.';
+    }
+}
+
+class Developer extends Employee{
+    public function getDescription(){
+        return parent::getDescription() . ' He develops software.';
+    }
+}
+
+$manager = new Manager('Rahul');
+$regionalManager = new RegionalManager('Amit');
+$developer = new Developer('Ketan');
+
+echo $manager->getDescription() . '<br>';
+echo $regionalManager->getDescription() . '<br>';
+echo $developer->getDescription();
+
+?>
+
+
+<!-------------------------------  ----------------------------------------->
+
+
+QUESTION 3 Abstract transport and interfaces
+Create a simple taxi service.
+1. Create an abstract Transport class with an abstract method that calculates a fare from a distance
+in kilometres.
+2. Create GPSReadable and Bookable interfaces. Give each interface one method.
+3. Create a Taxi class that extends Transport and implements both interfaces.
+4. In Taxi, calculate the fare using a base fare and a per-kilometre rate. Add a class constant for the
+base fare.
+5. Add a static method that returns the taxi service name.
+6. Create a taxi object and display its fare, location, booking message, and service name.
+CONCEPTS abstract classes, interfaces, constants, and static methods. PHP classes can extend
+only one class, but a class can implement multiple interfaces.
+
+
+<?php
+
+abstract class Transport{
+    abstract public function calculateFare(float $distance);
+}
+
+interface GPSReadable{
+    public function getLocation();
+}
+
+interface Bookable{
+    public function bookTaxi();
+}
+
+class Taxi extends Transport implements GPSReadable, Bookable{
+    public const BASE_FARE = 50;
+    private float $ratePerKm = 15;
+    private string $location;
+
+    public function __construct(string $location){
+        $this->location = $location;
+    }
+
+    public function calculateFare(float $distance){
+        return self::BASE_FARE + ($distance * $this->ratePerKm);
+    }
+
+    public function getLocation(){
+        return $this->location;
+    }
+
+    public function bookTaxi(){
+        return 'Taxi booked successfully.';
+    }
+
+    public static function getServiceName(){
+        return 'City Taxi Service';
+    }
+}
+
+$taxi = new Taxi('Ahmedabad');
+
+echo 'Taxi Fare: ' . $taxi->calculateFare(10) . '<br>';
+echo 'Location: ' . $taxi->getLocation() . '<br>';
+echo $taxi->bookTaxi() . '<br>';
+echo 'Service Name: ' . Taxi::getServiceName();
+
+?>
+
+
+<!-------------------------------  ----------------------------------------->
+
+QUESTION 4 Smart home composition
+Create two objects that work together.
+1. Create a Thermostat class with a method that returns the current temperature.
+2. Create a SmartHome class whose constructor receives a Thermostat object.
+3. Add a SmartHome method that uses the thermostat to return a room status message.
+4. Create the thermostat and smart-home objects, then display the status message.
+CONCEPTS composition, constructors, objects, methods, and object type hints.
+
+
+<?php
+
+class Thermostat{
+    private float $temperature;
+    public function __construct(float $temperature){
+        $this->temperature = $temperature;
+    }
+
+    public function getTemperature(){
+        return $this->temperature;
+    }
+}
+
+class SmartHome{
+    private Thermostat $thermostat;
+    public function __construct(Thermostat $thermostat){
+        $this->thermostat = $thermostat;
+    }
+
+    public function getRoomStatus(){
+        return 'Current room temperature is ' . $this->thermostat->getTemperature() . ' degree Celsius.';
+    }
+}
+
+$thermostat = new Thermostat(25);
+$smartHome = new SmartHome($thermostat);
+
+echo $smartHome->getRoomStatus();
+
+?>
+
+
+<!-------------------------------  ----------------------------------------->
+QUESTION 5 Connected printer
+Create a printer that inherits from an electronic device and can connect.
+1. Create an ElectronicDevice parent class with a protected brand property and a method that
+returns a basic device description.
+2. Create a Connectable interface with a connect() method.
+3. Create a Printer class that extends ElectronicDevice and implements Connectable.
+4. Give Printer a private model property, set it in the constructor, and provide a public getter.
+5. Override the description method and use parent:: to include the basic device description.
+6. Add a static counter that increases whenever a printer is created, and a class constant for the
+connection type.
+7. Create two printers and display each description, model, connection type, and the total printer
+count.
+CONCEPTS classes, objects, constructors, access modifiers, inheritance, overriding, parent::,
+interfaces, static properties, and constants.
+
+
+
+<?php
+
+class ElectronicDevice{
+    protected string $brand;
+    public function __construct(string $brand){
+        $this->brand = $brand;
+    }
+
+    public function getDescription(){
+        return $this->brand . ' is an electronic device.';
+    }
+}
+
+interface Connectable{
+    public function connect();
+}
+
+class Printer extends ElectronicDevice implements Connectable{
+    private string $model;
+    public static int $printerCount = 0;
+    public const CONNECTION_TYPE = 'Wi-Fi';
+
+    public function __construct(string $brand, string $model){
+        parent::__construct($brand);
+        $this->model = $model;
+        self::$printerCount++;
+    }
+
+    public function getModel(){
+        return $this->model;
+    }
+
+    public function getDescription(){
+        return parent::getDescription() . ' Printer model is ' . $this->model . '.';
+    }
+
+    public function connect(){
+        return 'Printer connected using ' . self::CONNECTION_TYPE . '.';
+    }
+}
+
+$printer1 = new Printer('HP', 'LaserJet');
+$printer2 = new Printer('Canon', 'Pixma');
+
+echo $printer1->getDescription() . '<br>';
+echo 'Model: ' . $printer1->getModel() . '<br>';
+echo 'Connection Type: ' . Printer::CONNECTION_TYPE . '<br>';
+echo $printer1->connect() . '<br><br>';
+
+echo $printer2->getDescription() . '<br>';
+echo 'Model: ' . $printer2->getModel() . '<br>';
+echo 'Connection Type: ' . Printer::CONNECTION_TYPE . '<br>';
+echo $printer2->connect() . '<br><br>';
+
+echo 'Total Printers: ' . Printer::$printerCount;
+
+?>
+
+
+
+<!------------------------------- Rest APIs ----------------------------------------->
+@@@ setup.sql
+
+
+-- CREATE DATABASE makes a new database named rest_api
+CREATE DATABASE rest_api;
+
+-- USE selects that database
+USE rest_api;
+
+-- CREATE TABLE makes the employees table
+CREATE TABLE employees (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    department VARCHAR(100)
+);
+
+-- INSERT INTO employees (name, department) VALUES
+-- ('Ketan Jethva', 'IT'),
+-- ('Rahul Patel', 'Computer'),
+-- ('Priya Sharma', 'HR'),
+-- ('Ankit Shah', 'Python Development'),
+-- ('Neha Desai', 'Marketing'),
+-- ('Amit Kumar', 'Finance'),
+-- ('Riya Mehta', 'Software Development'),
+-- ('Jay Patel', 'Data Science'),
+-- ('Vishal Joshi', 'Networking'),
+-- ('Pooja Trivedi', 'Web Development');
+
+
+<!-------------------------------  ----------------------------------------->
+
+@@@ client.php
+
+<?php
+
+$response = "";
+
+if (isset($_POST["method"])) {
+
+    $method = $_POST["method"];               
+    $id = $_POST["id"];
+    $name = $_POST["name"];
+    $department = $_POST["department"];
+
+    $url = "http://localhost/WAD/Rest_APIs/api.php";
+
+    if ($method == "GET" || $method == "DELETE") {
+        $url = $url . "?id=" . $id;
+    }
+
+    $options = ["method" => $method, "ignore_errors" => true];
+
+    if ($method == "POST" || $method == "PUT") {
+
+        $options["header"] = "Content-Type: application/json";
+
+        $options["content"] = json_encode(["id" => $id, "name" => $name, "department" => $department]);
+    }
+
+    $context = stream_context_create(["http" => $options]);
+
+    $response = file_get_contents($url, false, $context);
+}
+?>
+
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Employee REST API Client</title>
+</head>
+
+<body>
+    <h1>Employee REST API</h1>
+
+    <!-- This form posts to this page. It is not the same as the HTTP method below. -->
+    <form method="post">
+        <p>ID: <input type="number" name="id"></p>
+        <p>Name: <input name="name"></p>
+        <p>Department: <input name="department"></p>
+
+        <!-- The clicked button's value becomes $_POST["method"]. -->
+        <button name="method" value="GET">GET</button>
+        <button name="method" value="POST">POST</button>
+        <button name="method" value="PUT">PUT</button>
+        <button name="method" value="DELETE">DELETE</button>
+    </form>
+
+    <h2>API response</h2>
+
+    <!-- pre keeps the JSON formatting. -->
+    <pre><?php echo $response; ?></pre>
+</body>
+
+</html>
+
+<!-------------------------------  ----------------------------------------->
+@@@ api.php
+
+<?php
+
+header("Content-Type: application/json");
+
+$conn = mysqli_connect("localhost", "root", "", "rest_api");
+
+$method = $_SERVER["REQUEST_METHOD"];
+
+$data = json_decode(file_get_contents("php://input"), true);
+
+$id = 0;
+$name = "";
+$department = "";
+
+if (isset($_GET["id"])) {
+    $id = (int) $_GET["id"];
+}
+
+if (isset($data["id"])) {
+    $id = (int) $data["id"];
+}
+
+if (isset($data["name"])) {
+    $name = mysqli_real_escape_string($conn, $data["name"]);
+}
+
+if (isset($data["department"])) {
+    $department = mysqli_real_escape_string($conn, $data["department"]);
+}
+
+if ($method == "GET") {
+
+    if ($id > 0) {
+        $result = mysqli_query($conn, "SELECT * FROM employees WHERE id = $id");
+    } else {
+        $result = mysqli_query($conn, "SELECT * FROM employees");
+    }
+
+    $employees = [];
+
+    while ($row = mysqli_fetch_assoc($result)) {
+        $employees[] = $row;
+    }
+
+    echo json_encode($employees);
+
+} elseif ($method == "POST") {
+
+    mysqli_query($conn, "INSERT INTO employees (name, department) VALUES ('$name', '$department')");
+
+    http_response_code(201);
+
+    echo json_encode(["message" => "Employee added", "id" => mysqli_insert_id($conn)]);
+
+} elseif ($method == "PUT") {
+
+    mysqli_query($conn, "UPDATE employees SET name = '$name', department = '$department' WHERE id = $id");
+
+    echo json_encode(["message" => "Employee updated"]);
+
+} elseif ($method == "DELETE") {
+
+    mysqli_query($conn, "DELETE FROM employees WHERE id = $id");
+
+    echo json_encode(["message" => "Employee deleted"]);
+
+} else {
+
+    http_response_code(405);
+
+    echo json_encode(["message" => "Method not allowed"]);
+}
+?>
+
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+<!-------------------------------  ----------------------------------------->
+
+
+
 
 <!------------------------------- Employee Registration Form -------------------------->
 
@@ -548,7 +1802,7 @@ $history = file_exists($historyFile) ? json_decode(file_get_contents($historyFil
 </html>
 
 
-<!------------------------------ images Gallery json ---------------------------------->
+<!------------------------------ images Gallery ---------------------------------->
 
 
 //index.php
